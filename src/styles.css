@@ -20,3 +20,17 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 .modal{position:fixed;inset:0;background:rgba(16,22,94,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}.modal .card{width:min(420px,100%);display:flex;flex-direction:column;gap:10px}.modal label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 #po{display:none}
 @media print{#po,#po *{visibility:visible}#po{display:block;position:absolute;left:0;top:0;width:100%;padding:12mm;font:13px/1.5 "Segoe UI",sans-serif;color:#000}#po table{width:100%;border-collapse:collapse}#po th,#po td{border-bottom:1px solid #999;padding:5px 4px;text-align:left}}
+/* calmer, Ajinex-style look (matches the preview) */
+:root{--ac:#3b4ff0;--bd:#dfe3f5}
+.card{border:1px solid var(--bd);box-shadow:none;border-radius:22px}
+button.go{background:var(--ac);border-radius:28px}
+.side button.on{background:var(--ac)}
+.kp{border-radius:22px;box-shadow:none}
+.kp,.kp:nth-child(1){background:#1f5bff}.kp:nth-child(2){background:#0f7b73}.kp:nth-child(3){background:#c98312}.kp:nth-child(4){background:#c8234f}
+.kp.bl{background:#1f5bff}.kp.gn{background:#0f7b73}.kp.rd{background:#c8234f}.kp.pu{background:#5b3df0}.kp.sl{background:#3b4070}
+.tile{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-left:3px solid var(--ac);box-shadow:none}.tile small,.tile span{color:var(--mu)}
+.sr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--bg);color:var(--mu)}.tag.gn{background:#e3f4ea;color:#1b7a43}.tag.rd{background:#fde8e6;color:#b3382c}
+.lnk{background:none;border:0;color:var(--ac);padding:0;font-weight:600}
+button.danger{background:#8d1f2e;color:#fff;border:0;border-radius:28px}

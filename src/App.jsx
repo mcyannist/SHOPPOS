@@ -7,6 +7,7 @@ import {AskApproval,Approvals} from './approvals'
 import {CameraScan,canCamera} from './camera'
 import {useLive} from './live'
 import {TerminalPay} from './terminal'
+import {Users,SettingsHub,Taxonomy,Branches,Store} from './settings'
 import {Dashboard,History,Customers,Status,Receipt,Labels,Staff,Display} from './extra'
 const fmt=n=>'₦'+Number(n||0).toLocaleString()
 const mgr=me=>me&&['owner','manager'].includes(me.role)
@@ -26,11 +27,11 @@ function Main(){
   if(!ses)return <Login/>
   if(me===false)return <Setup done={()=>load(ses)}/>
   if(!me)return <p className="mu" style={{padding:30}}>Loading…</p>
-  const tabs=[...(mgr(me)?[['dash','Dashboard']]:[]),['sell','Sell'],['history','Sales history'],...(mgr(me)?[['appr','Approvals']]:[]),['cust','Customers'],...(mgr(me)?[['products','Products'],['stock','Stock and expiry'],['po','Purchase orders'],['transfer','Transfers'],['count','Stocktake'],['printers','Printers']]:[]),...(me.role==='owner'?[['staff','Staff']]:[])]
+  const tabs=[...(mgr(me)?[['dash','Dashboard']]:[]),['sell','Sell'],['history','Sales history'],...(mgr(me)?[['appr','Approvals']]:[]),['cust','Customers'],...(mgr(me)?[['products','Products'],['stock','Stock and expiry'],['po','Purchase orders'],['transfer','Transfers'],['count','Stocktake'],['printers','Printers']]:[]),...(mgr(me)?[['settings','Settings']]:[]),...(me.role==='owner'?[['staff','Users']]:[])]
   return <div className="app"><nav className="side"><h2>{me.organizations.name}</h2>
-    {tabs.map(([k,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}</button>)}
+    {tabs.map(([k,l])=><button key={k} className={(tab===k||(k==='settings'&&['tax','branches','store'].includes(tab)))?'on':''} onClick={()=>setTab(k)}>{l}</button>)}
     <button onClick={()=>sb.auth.signOut()} style={{marginTop:'auto'}}>Sign out ({me.role})</button></nav>
-    <main className="main"><Status/>{tab==='dash'&&<Dashboard br={br}/>}{tab==='history'&&<History me={me}/>}{tab==='appr'&&<Approvals me={me}/>}{tab==='cust'&&<Customers me={me}/>}{tab==='po'&&<Purchasing me={me} br={br}/>}{tab==='transfer'&&<Transfers br={br}/>}{tab==='count'&&<Stocktake br={br}/>}{tab==='printers'&&<Printers/>}{tab==='staff'&&<Staff me={me}/>}{tab==='sell'&&<Sell me={me} br={br}/>}{tab==='products'&&<Products me={me}/>}{tab==='stock'&&<Stock br={br}/>}</main></div>
+    <main className="main"><Status/>{tab==='dash'&&<Dashboard br={br}/>}{tab==='history'&&<History me={me}/>}{tab==='appr'&&<Approvals me={me}/>}{tab==='cust'&&<Customers me={me}/>}{tab==='po'&&<Purchasing me={me} br={br}/>}{tab==='transfer'&&<Transfers br={br}/>}{tab==='count'&&<Stocktake br={br}/>}{tab==='printers'&&<Printers/>}{tab==='staff'&&me.role==='owner'&&<Users me={me}/>}{tab==='settings'&&mgr(me)&&<SettingsHub me={me} go={setTab}/>}{tab==='tax'&&mgr(me)&&<Taxonomy go={setTab}/>}{tab==='branches'&&me.role==='owner'&&<Branches me={me} go={setTab}/>}{tab==='store'&&me.role==='owner'&&<Store me={me} go={setTab} reload={()=>load(ses)}/>}{tab==='sell'&&<Sell me={me} br={br}/>}{tab==='products'&&<Products me={me}/>}{tab==='stock'&&<Stock br={br}/>}</main></div>
 }
 
 function Login(){
@@ -56,7 +57,7 @@ function useScanner(cb){  // USB and Bluetooth scanners type fast and end with E
 }
 
 function Sell({me,br}){
-  const [items,setItems]=useState([]),[cust,setCust]=useState([]),[q,setQ]=useState(''),[cart,setCart]=useState([]),[disc,setDisc]=useState(''),[pay,setPay]=useState('cash'),[cu,setCu]=useState(''),[m,setM]=useState(''),[done,setDone]=useState(null),[ask,setAsk]=useState(false),[appr,setAppr]=useState(null),[cam,setCam]=useState(false),[tp,setTp]=useState(null)
+  const [items,setItems]=useState([]),[cust,setCust]=useState([]),[q,setQ]=useState(''),[cart,setCart]=useState([]),[disc,setDisc]=useState(''),[pay,setPay]=useState('cash'),[cu,setCu]=useState(''),[m,setM]=useState(''),[done,setDone]=useState(null),[ask,setAsk]=useState(false),[appr,setAppr]=useState(null),[cam,setCam]=useState(false),[tp,setTp]=useState(null),[conf,setConf]=useState(false)
   const sid=useRef(crypto.randomUUID())
   const loadItems=()=>sb.from('products').select('id,name,sku,barcode,price').eq('active',true).order('name').then(r=>{if(r.error){try{setItems(JSON.parse(localStorage.getItem('shoppos_p'))||[])}catch{}}else{setItems(r.data);localStorage.setItem('shoppos_p',JSON.stringify(r.data));setCart(c=>c.map(x=>{const p=r.data.find(y=>y.id===x.id);return p?{...x,name:p.name,price:p.price}:x}))}})
   useLive(me.org_id,loadItems)
@@ -84,8 +85,9 @@ function Sell({me,br}){
       {pay==='credit'&&<><select value={cu} onChange={e=>setCu(e.target.value)}><option value="">Choose customer</option>{cust.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><div className="row"><input id="nc" placeholder="New customer name"/><button onClick={addCust}>Add</button></div></>}
       <div className="ln"><span>Tax ({me.organizations.tax_rate}%)</span><b>{fmt(tax)}</b></div><div className="ln"><b>Total</b><b>{fmt(total)}</b></div>
       {ask&&<AskApproval action="discount" refId={sid.current} amount={d} onClose={()=>setAsk(false)} onApproved={id=>{setAppr({id,amount:d});setAsk(false)}}/>}
-      <div className="err">{m}</div>{done&&<p>Sale {done.receipt_no} complete: {fmt(done.total)} <button onClick={()=>window.print()}>Print receipt</button></p>}{done&&<Receipt s={done} shop={me.organizations.name}/>}
-      <button className="go" style={{width:'100%'}} disabled={!cart.length||needsAppr||(pay==='terminal'&&tp?.amount!==total)} onClick={go}>Complete sale</button></aside></div></>
+      <div className="err">{m}</div>{done&&<p>✓ Sale {done.receipt_no} complete: {fmt(done.total)} <button onClick={()=>window.print()}>Print receipt</button></p>}{done&&<Receipt s={done} shop={me.organizations.name}/>}
+      <button className="go" style={{width:'100%'}} disabled={!cart.length||needsAppr||(pay==='terminal'&&tp?.amount!==total)} onClick={()=>setConf(true)}>Complete sale</button>
+      {conf&&<div className="modal"><div className="card"><b>Confirm sale</b>{cart.map(x=><div className="ln" key={x.id}><span>{x.name} × {x.q}</span><b>{fmt(x.price*x.q)}</b></div>)}{d>0&&<div className="ln"><span>Discount</span><b>-{fmt(d)}</b></div>}<div className="ln"><span>Tax</span><b>{fmt(tax)}</b></div><div className="ln"><b>Total</b><b>{fmt(total)}</b></div><p className="mu">Payment: {pay==='terminal'?'Card terminal (paid)':pay}</p><div className="row"><button className="go" onClick={()=>{setConf(false);go()}}>Confirm sale</button><button onClick={()=>setConf(false)}>Back</button></div></div></div>}</aside></div></>
 }
 
 function Products({me}){
