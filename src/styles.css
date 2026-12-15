@@ -38,3 +38,6 @@ button.danger{background:#8d1f2e;color:#fff;border:0;border-radius:28px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1;border:1px solid var(--bd);background:var(--cd);border-radius:12px;padding:8px}.chips button.on{border:2px solid var(--ac);color:var(--ac);background:rgba(59,79,240,.08)}
 .pbar{display:flex;gap:6px}.pbar button{border-radius:99px}.pbar button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .tag.am{background:#fdf0d8;color:#9a6208}
+/* sidebar stays in view and scrolls on its own, without scrolling the whole page */
+.side{position:sticky;top:0;align-self:flex-start;flex-shrink:0;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3b4ff0 transparent}
+@media(max-width:800px){.side{position:sticky;top:0;z-index:5;height:auto;max-height:none;align-self:stretch}}
