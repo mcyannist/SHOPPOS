@@ -8,10 +8,13 @@ const Head=({t,d,children})=><div className="sr"><div><h1 style={{margin:0}}>{t}
 const Kp=({l,v,c})=><div className={'kp '+c}><small>{l}</small><b>{v}</b></div>
 
 // ---------- Products ----------
-export function Products({me}){
-  const [rows,setRows]=useState([]),[cats,setCats]=useState([]),[f,setF]=useState(null),[m,setM]=useState(''),[nc,setNc]=useState({name:'',code:''}),[lab,setLab]=useState(null),[q,setQ]=useState(''),[fc,setFc]=useState(''),[fs,setFs]=useState('1')
-  const load=()=>{sb.from('products').select('*, product_costs(cost)').order('name').then(r=>setRows(r.data||[]));sb.from('categories').select('*').order('name').then(r=>setCats(r.data||[]))}
-  useEffect(load,[]);useLive(me.org_id,load)
+export function Products({me,br}){
+  const [rows,setRows]=useState([]),[cats,setCats]=useState([]),[f,setF]=useState(null),[m,setM]=useState(''),[nc,setNc]=useState({name:'',code:''}),[lab,setLab]=useState(null),[q,setQ]=useState(''),[fc,setFc]=useState(''),[fs,setFs]=useState('1'),[lv,setLv]=useState([]),[fk,setFk]=useState('')
+  const load=()=>{br&&sb.from('stock_levels').select('product_id,qty').eq('branch_id',br).then(r=>setLv(r.data||[]));sb.from('products').select('*, product_costs(cost)').order('name').then(r=>setRows(r.data||[]));sb.from('categories').select('*').order('name').then(r=>setCats(r.data||[]))}
+  useEffect(load,[br]);useLive(me.org_id,load)
+  useEffect(()=>{const t=setInterval(load,30000);return()=>clearInterval(t)},[br])
+  const qty=id=>lv.find(l=>l.product_id===id)?.qty||0
+  const stat=p=>qty(p.id)<=0?'out':qty(p.id)<=(p.low_stock_at??5)?'low':'ok'
   const set=(k,v)=>setF(x=>({...x,[k]:v}))
   const gen=async k=>{setM('');const r=k==='sku'?(f.category_id?await sb.rpc('next_sku',{p_category:f.category_id}):{error:{message:'Choose a category first'}}):await sb.rpc('next_barcode');r.error?setM(r.error.message):set(k,r.data)}
   const save=async()=>{
@@ -37,17 +40,17 @@ export function Products({me}){
         {f.track_expiry&&<input type="number" placeholder="Warn this many days before expiry" value={f.expiry_warn_days??90} onChange={e=>set('expiry_warn_days',e.target.value)}/>}
         <div className="err">{m}</div><div className="row"><button onClick={()=>setF(null)}>Cancel</button><button className="go" onClick={save}>Save product</button></div></div></>
   }
-  const L=rows.filter(p=>(!q||(p.name+(p.sku||'')+(p.barcode||'')).toLowerCase().includes(q.toLowerCase()))&&(!fc||p.category_id===fc)&&(fs==='all'||(fs==='1')===(p.active!==false)))
+  const L=rows.filter(p=>(!q||(p.name+(p.sku||'')+(p.barcode||'')).toLowerCase().includes(q.toLowerCase()))&&(!fc||p.category_id===fc)&&(fs==='all'||(fs==='1')===(p.active!==false))&&(!fk||stat(p)===fk))
   return <>{lab&&<Labels p={lab} close={()=>setLab(null)}/>}
-    <Head t="Products" d="Your catalogue: names, codes, categories and prices. Quantities are on the Stock page."><button className="go" onClick={()=>setF({track_expiry:false,low_stock_at:5})}>+ Add Product</button></Head>
+    <Head t="Products" d="Your catalogue: names, codes, categories and prices. Stock shows what is on the shelf at this branch."><button className="go" onClick={()=>setF({track_expiry:false,low_stock_at:5})}>+ Add Product</button></Head>
     <div className="kps"><Kp l="Total products" v={rows.length} c="pu"/><Kp l="Active" v={rows.filter(p=>p.active!==false).length} c="gn"/><Kp l="Inactive" v={rows.filter(p=>p.active===false).length} c="bl"/><Kp l="Categories" v={cats.length} c="rd"/></div>
     <div className="card"><b>New category</b><div className="row"><input placeholder="Category name" value={nc.name} onChange={e=>setNc({...nc,name:e.target.value})}/><input placeholder="Code, e.g. BEA" maxLength={5} value={nc.code} onChange={e=>setNc({...nc,code:e.target.value})}/><button onClick={addCat}>Add category</button></div></div>
     <div className="err">{m}</div>
-    <div className="card"><div className="row"><input placeholder="Search products, SKU, barcode…" value={q} onChange={e=>setQ(e.target.value)}/><select value={fc} onChange={e=>setFc(e.target.value)}><option value="">All categories</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={fs} onChange={e=>setFs(e.target.value)}><option value="1">Active products</option><option value="0">Inactive</option><option value="all">All</option></select></div>
-      <div style={{overflowX:'auto'}}><table><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Cost</th><th>Price</th><th>Margin</th><th></th></tr></thead><tbody>
-        {L.map(p=><tr key={p.id}><td><b>{p.name}</b>{p.track_expiry&&' ⏳'}<br/><small className="mu">{p.barcode}</small></td><td>{p.sku}</td><td>{cn(p.category_id)}</td><td>{fmt(p.product_costs?.cost)}</td><td>{fmt(p.price)}</td><td>{margin(p.price,p.product_costs?.cost)}%</td>
+    <div className="card"><div className="row"><input placeholder="Search products, SKU, barcode…" value={q} onChange={e=>setQ(e.target.value)}/><select value={fc} onChange={e=>setFc(e.target.value)}><option value="">All categories</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={fs} onChange={e=>setFs(e.target.value)}><option value="1">Active products</option><option value="0">Inactive</option><option value="all">All</option></select><select value={fk} onChange={e=>setFk(e.target.value)}><option value="">All stock levels</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></div>
+      <div style={{overflowX:'auto'}}><table><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Stock</th><th>Cost</th><th>Price</th><th>Margin</th><th></th></tr></thead><tbody>
+        {L.map(p=><tr key={p.id}><td><b>{p.name}</b>{p.track_expiry&&' ⏳'}<br/><small className="mu">{p.barcode}</small></td><td>{p.sku}</td><td>{cn(p.category_id)}</td><td><b>{qty(p.id)}</b> <span className={'tag '+(stat(p)==='out'?'rd':stat(p)==='low'?'am':'gn')}>{stat(p)==='out'?'Out':stat(p)==='low'?'Low':'In stock'}</span></td><td>{fmt(p.product_costs?.cost)}</td><td>{fmt(p.price)}</td><td>{margin(p.price,p.product_costs?.cost)}%</td>
           <td><button onClick={()=>setF({...p,cost:p.product_costs?.cost})}>Edit</button> <button onClick={()=>setLab(p)}>Labels</button>{me.role==='owner'&&<> <button onClick={()=>del(p)}>Delete</button></>}</td></tr>)}
-        {!L.length&&<tr><td colSpan="7" className="mu">No products found.</td></tr>}</tbody></table></div></div></>
+        {!L.length&&<tr><td colSpan="8" className="mu">No products found.</td></tr>}</tbody></table></div></div></>
 }
 
 // ---------- Stock and expiry ----------
